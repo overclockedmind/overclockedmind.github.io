@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Mega Man 2 Password Tool</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #e8ecf4;
+        --panel: #ffffff;
+        --panel-2: #dfe5f0;
+        --ink: #141a2e;
+        --ink-soft: #475069;
+        --line: #b9c2d8;
+        --accent: #0058c8;
+        --accent-ink: #ffffff;
+        --red: #e60012;
+        --red-dark: #b00010;
+        --screen: #00003c;
+        --screen-line: #3c3cbc;
+        --screen-cell: #101058;
+        --good: #0a7a42;
+        --warn: #9a6200;
+        --bad: #c01414;
+        --chip: #eef1f8;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #07081a;
+          --panel: #10122e;
+          --panel-2: #181b40;
+          --ink: #eef0ff;
+          --ink-soft: #a7add0;
+          --line: #2e3260;
+          --accent: #4d9fff;
+          --accent-ink: #06122e;
+          --screen: #000030;
+          --screen-line: #4848d8;
+          --screen-cell: #0c0c4c;
+          --good: #3ecf7f;
+          --warn: #ffb648;
+          --bad: #ff6b6b;
+          --chip: #1a1d45;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
+        line-height: 1.5;
+      }
+      button { font: inherit; cursor: pointer; }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 48px; }
+      h1 {
+        font-family: "Press Start 2P", monospace;
+        font-size: clamp(1.05rem, 4.5vw, 1.7rem);
+        line-height: 1.5;
+        margin: 8px 0 6px;
+        letter-spacing: 0.02em;
+      }
+      h1 .mm { color: var(--accent); }
+      h1 .two { color: var(--red); }
+      .lede { color: var(--ink-soft); max-width: 62ch; margin: 0 0 20px; font-size: 1.02rem; }
+      h2 {
+        font-family: "Press Start 2P", monospace;
+        font-size: 0.82rem;
+        line-height: 1.6;
+        margin: 0 0 14px;
+        text-transform: uppercase;
+      }
+      h3 { font-size: 1rem; margin: 0 0 8px; }
+      section.panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 18px;
+        margin-bottom: 18px;
+      }
+      .tool-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+      @media (min-width: 860px) {
+        .tool-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); }
+      }
+
+      /* ---------- Boss toggles ---------- */
+      .boss-list { display: flex; flex-direction: column; gap: 8px; }
+      .boss-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 6px 12px;
+        background: var(--chip);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 10px 8px 14px;
+      }
+      .boss-name { font-weight: 700; font-size: 1.02rem; }
+      .boss-get { color: var(--ink-soft); font-size: 0.86rem; grid-column: 1; margin-top: -4px; }
+      .boss-get .got { color: var(--good); font-weight: 600; }
+      .toggle {
+        grid-row: 1 / span 2;
+        grid-column: 2;
+        min-width: 118px;
+        min-height: 44px;
+        border-radius: 6px;
+        border: 2px solid var(--line);
+        background: var(--panel);
+        color: var(--ink-soft);
+        font-weight: 700;
+        font-size: 0.9rem;
+        padding: 6px 10px;
+      }
+      .toggle[aria-pressed="true"] {
+        background: var(--red);
+        border-color: var(--red-dark);
+        color: #fff;
+      }
+      .toggle:focus-visible, .etank-btn:focus-visible, .cell:focus-visible,
+      .btn:focus-visible, .preset:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+      /* ---------- E-tanks ---------- */
+      .etank-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+      .etank-label { font-weight: 700; }
+      .etank-group { display: flex; gap: 6px; flex-wrap: wrap; }
+      .etank-btn {
+        width: 46px; height: 46px;
+        border-radius: 6px;
+        border: 2px solid var(--line);
+        background: var(--panel);
+        color: var(--ink);
+        font-family: "Press Start 2P", monospace;
+        font-size: 0.85rem;
+      }
+      .etank-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .etank-note { color: var(--ink-soft); font-size: 0.88rem; width: 100%; }
+
+      .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+      .preset, .btn {
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        color: var(--ink);
+        font-weight: 600;
+        padding: 8px 14px;
+        min-height: 44px;
+      }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+      /* ---------- Password screen ---------- */
+      .screen-box {
+        background: var(--screen);
+        border: 3px solid var(--screen-line);
+        border-radius: 8px;
+        padding: 14px 12px 16px;
+        color: #fff;
+      }
+      .screen-title {
+        font-family: "Press Start 2P", monospace;
+        font-size: 0.72rem;
+        text-align: center;
+        letter-spacing: 0.14em;
+        margin: 2px 0 12px;
+        color: #9db4ff;
+      }
+      .grid-table { display: grid; grid-template-columns: 26px repeat(5, 1fr); gap: 5px; align-items: center; }
+      .grid-table .colhead, .grid-table .rowhead {
+        font-family: "Press Start 2P", monospace;
+        font-size: 0.66rem;
+        color: #9db4ff;
+        text-align: center;
+      }
+      .cell {
+        aspect-ratio: 1 / 1;
+        background: var(--screen-cell);
+        border: 1px solid var(--screen-line);
+        border-radius: 4px;
+        display: flex; align-items: center; justify-content: center;
+        position: relative;
+        min-height: 44px;
+        padding: 0;
+        color: #fff;
+      }
+      button.cell { cursor: pointer; width: 100%; }
+      button.cell:hover { border-color: #9db4ff; }
+      .dot {
+        width: 58%; height: 58%;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 32%, #ff8a8a, var(--red) 55%, var(--red-dark));
+        box-shadow: 0 0 0 2px rgba(0,0,0,0.35), 0 0 10px rgba(230,0,18,0.55);
+        display: none;
+      }
+      .cell.on .dot { display: block; }
+      .cell .coord {
+        position: absolute; left: 4px; top: 3px;
+        font-size: 0.58rem; font-weight: 600;
+        color: rgba(255,255,255,0.4);
+        letter-spacing: 0.03em;
+      }
+      .pw-out { margin-top: 14px; }
+      .pw-text {
+        font-family: "Press Start 2P", monospace;
+        font-size: clamp(0.68rem, 3.4vw, 0.92rem);
+        line-height: 1.9;
+        background: var(--chip);
+        border: 1px dashed var(--line);
+        border-radius: 8px;
+        padding: 12px 14px;
+        word-spacing: 0.35em;
+        text-align: center;
+      }
+      .pw-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+      .copy-msg { color: var(--good); font-weight: 600; font-size: 0.9rem; min-height: 1.2em; }
+      .status-line { margin-top: 10px; color: var(--ink-soft); font-size: 0.95rem; }
+      .status-line strong { color: var(--ink); }
+      .wily-note {
+        margin-top: 10px;
+        border: 1px solid var(--red);
+        color: var(--ink);
+        background: var(--chip);
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-weight: 600;
+        display: none;
+      }
+      .wily-note.show { display: block; }
+
+      /* ---------- Decoder ---------- */
+      .decode-status { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+      .decode-status .ok { color: var(--good); font-weight: 600; }
+      .decode-status .err { color: var(--bad); font-weight: 600; }
+      .decode-status .warn { color: var(--warn); font-weight: 600; }
+      .decode-list { margin: 4px 0 0; padding-left: 20px; color: var(--ink-soft); }
+      .decode-list li { margin: 2px 0; }
+      .dot-count { font-family: "Press Start 2P", monospace; font-size: 0.72rem; color: var(--ink-soft); }
+
+      /* ---------- Reference table ---------- */
+      .ref-wrap { overflow-x: auto; }
+      table.ref { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+      table.ref th, table.ref td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+      table.ref td.coord { white-space: nowrap; }
+      @media (max-width: 560px) {
+        table.ref { font-size: 0.84rem; }
+        table.ref th, table.ref td { padding: 6px 6px; }
+        table.ref th { font-size: 0.68rem; }
+        table.ref td.coord { font-size: 0.64rem; }
+      }
+      table.ref th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-soft); }
+      table.ref td.coord { font-family: "Press Start 2P", monospace; font-size: 0.72rem; }
+      table.ref tr.current td { font-weight: 700; }
+      .how p { color: var(--ink-soft); max-width: 68ch; }
+      .how p strong { color: var(--ink); }
+      footer {
+        border-top: 1px solid var(--line);
+        margin-top: 26px; padding-top: 16px;
+        color: var(--ink-soft); font-size: 0.88rem;
+      }
+      footer a { color: var(--accent); }
+      footer p { margin: 6px 0; max-width: 75ch; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1><span class="mm">MEGA MAN</span> <span class="two">2</span> PASSWORD TOOL</h1>
+      <p class="lede">Build a password for the NES game, or decode one you already have. Pick the Robot Masters you've beaten and how many E-Tanks you're carrying — the nine dots land on the grid exactly where the game puts them.</p>
+
+      <!-- ============ GENERATOR ============ -->
+      <div class="tool-grid">
+        <section class="panel" aria-labelledby="gen-head">
+          <h2 id="gen-head">1 · Your progress</h2>
+          <div class="boss-list" id="bossList"></div>
+
+          <div class="etank-row">
+            <span class="etank-label" id="etankLabel">E-Tanks</span>
+            <div class="etank-group" role="group" aria-labelledby="etankLabel" id="etankGroup"></div>
+            <span class="etank-note">The E-Tank dot sits on row A (A1 = none, up to A5 = four). Changing it shifts every Robot Master dot, so the same progress gives a different grid for each count.</span>
+          </div>
+
+          <div class="presets">
+            <button type="button" class="preset" id="presetStart">Fresh start</button>
+            <button type="button" class="preset" id="presetItems">Items 1–3 only</button>
+            <button type="button" class="preset" id="presetAll">All bosses + 4 E-Tanks</button>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="pw-head">
+          <h2 id="pw-head">2 · Your password</h2>
+          <div class="screen-box" aria-label="Password grid, as shown on the game's password screen">
+            <p class="screen-title">PASSWORD</p>
+            <div class="grid-table" id="genGrid"></div>
+          </div>
+          <div class="pw-out">
+            <div class="pw-text" id="pwText" aria-live="polite"></div>
+            <div class="pw-actions">
+              <button type="button" class="btn primary" id="copyBtn">Copy coordinates</button>
+              <span class="copy-msg" id="copyMsg" role="status"></span>
+            </div>
+            <p class="status-line" id="statusLine"></p>
+            <p class="wily-note" id="wilyNote">All eight Robot Masters defeated — this password skips straight to Dr. Wily's fortress, with every weapon and item unlocked.</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- ============ DECODER ============ -->
+      <section class="panel" aria-labelledby="dec-head">
+        <h2 id="dec-head">3 · Decode a password</h2>
+        <div class="tool-grid">
+          <div>
+            <p style="margin-top:0;color:var(--ink-soft)">Tap cells to place dots, the way you'd enter them on the NES password screen. Nine dots make a full password: one on row A for E-Tanks, and one for each Robot Master.</p>
+            <p class="dot-count" id="dotCount">0 / 9 DOTS</p>
+            <div class="pw-actions">
+              <button type="button" class="btn" id="decClear">Clear grid</button>
+              <button type="button" class="btn" id="decLoadGen">Load generator's password</button>
+              <button type="button" class="btn primary" id="decToGen" disabled>Use this state in the generator</button>
+            </div>
+          </div>
+          <div>
+            <div class="screen-box" aria-label="Decoder grid — tap cells to toggle dots">
+              <p class="screen-title">PASSWORD</p>
+              <div class="grid-table" id="decGrid"></div>
+            </div>
+            <div class="decode-status" id="decodeStatus" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ HOW IT WORKS ============ -->
+      <section class="panel how" aria-labelledby="how-head">
+        <h2 id="how-head">How the grid works</h2>
+        <p>The password screen is a 5×5 grid: lettered <strong>A–E</strong> down the side, numbered <strong>1–5</strong> across the top. A password is always <strong>nine dots</strong>. One dot on row A sets the E-Tank count — <strong>A1</strong> is none, <strong>A2</strong> one, up to <strong>A5</strong> for four. Each Robot Master owns two cells in rows B–E: one meaning <em>defeated</em>, one meaning <em>still standing</em>, and a valid password dots exactly one of the two.</p>
+        <p>The catch is that the E-Tank count <strong>rotates</strong> all sixteen Robot Master cells. Add an E-Tank and every boss dot moves one cell forward through B1–E5, wrapping from E5 back to B1. That's why the table below changes with your E-Tank selection above — and why a password copied from a guide only works with the E-Tank count it was made for. Weapons and Items 1–3 aren't stored separately: they follow automatically from which Robot Masters are marked defeated.</p>
+        <h3 id="refTitle">Cell table</h3>
+        <div class="ref-wrap">
+          <table class="ref" aria-labelledby="refTitle">
+            <thead><tr><th>Robot Master</th><th>You get</th><th>Defeated = dot</th><th>Standing = dot</th></tr></thead>
+            <tbody id="refBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer>
+        <p>Password data from the <em>Mega Man 2 Password Mechanics Guide</em>, version 1.2 (2005), by Tim Courchene aka Pseudonym — © 2005 Tim Courchene. The guide is licensed under the GNU Free Documentation License, and this page is released under the same license, as that license requires. One correction: the guide's two-E-Tank table prints Metal Man's defeated cell as D1, which duplicates Crash Man's cell; the correct cell is B1, as confirmed by the table's own rotation pattern and other published tables.</p>
+        <p>Read the original guide on <a href="https://gamefaqs.gamespot.com/gba/920888-mega-man-anniversary-collection/faqs/26462">GameFAQs</a>. Mega Man 2 © Capcom. This is an unofficial fan tool, not affiliated with Capcom or Nintendo.</p>
+      </footer>
+    </div>
+
+    <script>
+      // Password tables from Pseudonym's Mega Man 2 Password Mechanics Guide
+      // (GNU FDL). pairs[etanks] = [defeatedCell, standingCell], etanks 0..4.
+      // Metal Man, 1 E-Tank: guide prints D1 for "defeated"; corrected to B1
+      // (D1 duplicates Crash Man's cell and breaks the rotation pattern).
+      var BOSSES = [
+        { id: "bubble", name: "Bubble Man", weapon: "Bubble Lead", item: null,
+          pairs: [["D1","C3"],["D2","C4"],["D3","C5"],["D4","D1"],["D5","D2"]] },
+        { id: "air", name: "Air Man", weapon: "Air Shooter", item: "Item-2",
+          pairs: [["E3","D2"],["E4","D3"],["E5","D4"],["B1","D5"],["B2","E1"]] },
+        { id: "quick", name: "Quick Man", weapon: "Quick Boomerang", item: null,
+          pairs: [["B4","C4"],["B5","C5"],["C1","D1"],["C2","D2"],["C3","D3"]] },
+        { id: "wood", name: "Wood Man", weapon: "Leaf Shield", item: null,
+          pairs: [["D3","B5"],["D4","C1"],["D5","C2"],["E1","C3"],["E2","C4"]] },
+        { id: "crash", name: "Crash Man", weapon: "Crash Bomber", item: null,
+          pairs: [["C5","E2"],["D1","E3"],["D2","E4"],["D3","E5"],["D4","B1"]] },
+        { id: "flash", name: "Flash Man", weapon: "Time Stopper", item: "Item-3",
+          pairs: [["C1","E4"],["C2","E5"],["C3","B1"],["C4","B2"],["C5","B3"]] },
+        { id: "metal", name: "Metal Man", weapon: "Metal Blade", item: null,
+          pairs: [["E5","E1"],["B1","E2"],["B2","E3"],["B3","E4"],["B4","E5"]] },
+        { id: "heat", name: "Heat Man", weapon: "Atomic Fire", item: "Item-1",
+          pairs: [["B2","D5"],["B3","E1"],["B4","E2"],["B5","E3"],["C1","E4"]] }
+      ];
+      var ROWS = ["A","B","C","D","E"];
+
+      function cellSort(a, b) {
+        if (a[0] !== b[0]) return a[0] < b[0] ? -1 : 1;
+        return parseInt(a[1], 10) - parseInt(b[1], 10);
+      }
+
+      /* ---------------- Generator state ---------------- */
+      var gen = { etanks: 0, defeated: {} };
+      BOSSES.forEach(function (b) { gen.defeated[b.id] = false; });
+
+      function genDots() {
+        var dots = ["A" + (gen.etanks + 1)];
+        BOSSES.forEach(function (b) {
+          dots.push(gen.defeated[b.id] ? b.pairs[gen.etanks][0] : b.pairs[gen.etanks][1]);
+        });
+        return dots.sort(cellSort);
+      }
+
+      /* ---------------- Grid builders ---------------- */
+      function buildDisplayGrid(el) {
+        var html = '<div></div>';
+        for (var c = 1; c <= 5; c++) html += '<div class="colhead">' + c + "</div>";
+        ROWS.forEach(function (r) {
+          html += '<div class="rowhead">' + r + "</div>";
+          for (var n = 1; n <= 5; n++) {
+            var id = r + n;
+            html += '<div class="cell" data-cell="' + id + '"><span class="coord">' + id + '</span><span class="dot"></span></div>';
+          }
+        });
+        el.innerHTML = html;
+      }
+      function paintGrid(el, dots) {
+        var set = {};
+        dots.forEach(function (d) { set[d] = true; });
+        var cells = el.querySelectorAll(".cell");
+        for (var i = 0; i < cells.length; i++) {
+          var on = !!set[cells[i].getAttribute("data-cell")];
+          if (on) cells[i].classList.add("on"); else cells[i].classList.remove("on");
+        }
+      }
+
+      var genGrid = document.getElementById("genGrid");
+      buildDisplayGrid(genGrid);
+
+      /* ---------------- Boss controls ---------------- */
+      var bossList = document.getElementById("bossList");
+      BOSSES.forEach(function (b) {
+        var row = document.createElement("div");
+        row.className = "boss-row";
+        var get = b.weapon + (b.item ? " · " + b.item : "");
+        row.innerHTML =
+          '<span class="boss-name">' + b.name + "</span>" +
+          '<span class="boss-get" data-get="' + b.id + '">Beaten: ' + get + "</span>";
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "toggle";
+        btn.id = "toggle-" + b.id;
+        btn.setAttribute("aria-pressed", "false");
+        btn.textContent = "Standing";
+        btn.addEventListener("click", function () {
+          gen.defeated[b.id] = !gen.defeated[b.id];
+          renderGen();
+        });
+        row.appendChild(btn);
+        bossList.appendChild(row);
+      });
+
+      /* ---------------- E-Tank controls ---------------- */
+      var etankGroup = document.getElementById("etankGroup");
+      for (var t = 0; t <= 4; t++) {
+        (function (n) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "etank-btn";
+          b.id = "etank-" + n;
+          b.textContent = n;
+          b.setAttribute("aria-pressed", n === 0 ? "true" : "false");
+          b.setAttribute("aria-label", n + (n === 1 ? " E-Tank" : " E-Tanks"));
+          b.addEventListener("click", function () { gen.etanks = n; renderGen(); });
+          etankGroup.appendChild(b);
+        })(t);
+      }
+
+      /* ---------------- Reference table ---------------- */
+      function renderRef() {
+        var body = document.getElementById("refBody");
+        var html = "";
+        BOSSES.forEach(function (b) {
+          var p = b.pairs[gen.etanks];
+          html += "<tr><td>" + b.name + "</td><td>" + b.weapon + (b.item ? " · " + b.item : "") +
+            '</td><td class="coord">' + p[0] + '</td><td class="coord">' + p[1] + "</td></tr>";
+        });
+        body.innerHTML = html;
+        document.getElementById("refTitle").textContent =
+          "Cell table — " + gen.etanks + (gen.etanks === 1 ? " E-Tank" : " E-Tanks") +
+          " (dot on A" + (gen.etanks + 1) + ")";
+      }
+
+      /* ---------------- Render generator ---------------- */
+      var pwText = document.getElementById("pwText");
+      var statusLine = document.getElementById("statusLine");
+      var wilyNote = document.getElementById("wilyNote");
+      var copyMsg = document.getElementById("copyMsg");
+
+      function renderGen() {
+        BOSSES.forEach(function (b) {
+          var btn = document.getElementById("toggle-" + b.id);
+          var down = gen.defeated[b.id];
+          btn.setAttribute("aria-pressed", down ? "true" : "false");
+          btn.textContent = down ? "Defeated" : "Standing";
+          var get = document.querySelector('[data-get="' + b.id + '"]');
+          get.innerHTML = down
+            ? '<span class="got">✓ Yours:</span> ' + b.weapon + (b.item ? " · " + b.item : "")
+            : "Beaten: " + b.weapon + (b.item ? " · " + b.item : "");
+        });
+        for (var n = 0; n <= 4; n++) {
+          document.getElementById("etank-" + n).setAttribute("aria-pressed", n === gen.etanks ? "true" : "false");
+        }
+        var dots = genDots();
+        paintGrid(genGrid, dots);
+        pwText.textContent = dots.join(" ");
+        var beaten = BOSSES.filter(function (b) { return gen.defeated[b.id]; }).length;
+        statusLine.innerHTML = "<strong>" + beaten + " of 8</strong> Robot Masters defeated · <strong>" +
+          gen.etanks + "</strong> E-Tank" + (gen.etanks === 1 ? "" : "s") + " · 9 dots, ready to enter.";
+        wilyNote.classList.toggle("show", beaten === 8);
+        renderRef();
+      }
+
+      document.getElementById("copyBtn").addEventListener("click", function () {
+        var text = genDots().join(" ");
+        function done() { copyMsg.textContent = "Copied: " + text; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+        } else { fallback(); }
+        function fallback() {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); done(); }
+          catch (e) { copyMsg.textContent = "Copy this: " + text; }
+          document.body.removeChild(ta);
+        }
+      });
+
+      document.getElementById("presetStart").addEventListener("click", function () {
+        BOSSES.forEach(function (b) { gen.defeated[b.id] = false; });
+        gen.etanks = 0; renderGen();
+      });
+      document.getElementById("presetItems").addEventListener("click", function () {
+        BOSSES.forEach(function (b) { gen.defeated[b.id] = (b.id === "heat" || b.id === "air" || b.id === "flash"); });
+        renderGen();
+      });
+      document.getElementById("presetAll").addEventListener("click", function () {
+        BOSSES.forEach(function (b) { gen.defeated[b.id] = true; });
+        gen.etanks = 4; renderGen();
+      });
+
+      /* ---------------- Decoder ---------------- */
+      var decGrid = document.getElementById("decGrid");
+      var decDots = {}; // cellId -> true
+      (function buildDecoder() {
+        var html = '<div></div>';
+        for (var c = 1; c <= 5; c++) html += '<div class="colhead">' + c + "</div>";
+        ROWS.forEach(function (r) {
+          html += '<div class="rowhead">' + r + "</div>";
+          for (var n = 1; n <= 5; n++) {
+            var id = r + n;
+            html += '<button type="button" class="cell" data-cell="' + id + '" aria-pressed="false" aria-label="Cell ' + id + '"><span class="coord">' + id + '</span><span class="dot"></span></button>';
+          }
+        });
+        decGrid.innerHTML = html;
+        var cells = decGrid.querySelectorAll(".cell");
+        for (var i = 0; i < cells.length; i++) {
+          cells[i].addEventListener("click", function () {
+            var id = this.getAttribute("data-cell");
+            if (decDots[id]) delete decDots[id]; else decDots[id] = true;
+            renderDecode();
+          });
+        }
+      })();
+
+      var dotCount = document.getElementById("dotCount");
+      var decodeStatus = document.getElementById("decodeStatus");
+      var decToGen = document.getElementById("decToGen");
+      var lastDecoded = null;
+
+      function renderDecode() {
+        var dots = Object.keys(decDots);
+        paintGrid(decGrid, dots);
+        var cells = decGrid.querySelectorAll(".cell");
+        for (var i = 0; i < cells.length; i++) {
+          cells[i].setAttribute("aria-pressed", decDots[cells[i].getAttribute("data-cell")] ? "true" : "false");
+        }
+        dotCount.textContent = dots.length + " / 9 DOTS";
+        lastDecoded = null;
+        decToGen.disabled = true;
+
+        var html = "";
+        var aDots = dots.filter(function (d) { return d[0] === "A"; });
+        if (dots.length === 0) {
+          html = '<span>Place dots to decode. Start with one dot on row A — it sets the E-Tank count, and every other cell\'s meaning depends on it.</span>';
+          decodeStatus.innerHTML = html;
+          return;
+        }
+        if (aDots.length === 0) {
+          html = '<span class="err">No E-Tank dot yet.</span><span>Row A needs exactly one dot: A1 = 0 E-Tanks … A5 = 4 E-Tanks. Without it, the Robot Master cells can\'t be read.</span>';
+          decodeStatus.innerHTML = html;
+          return;
+        }
+        if (aDots.length > 1) {
+          html = '<span class="err">Row A has ' + aDots.length + ' dots (' + aDots.sort(cellSort).join(", ") + ').</span><span>A password carries exactly one E-Tank dot — remove the extras.</span>';
+          decodeStatus.innerHTML = html;
+          return;
+        }
+        var etanks = parseInt(aDots[0][1], 10) - 1;
+        var problems = [];
+        var results = [];
+        var usedCells = { };
+        usedCells[aDots[0]] = true;
+        var state = { etanks: etanks, defeated: {} };
+        BOSSES.forEach(function (b) {
+          var dead = b.pairs[etanks][0], alive = b.pairs[etanks][1];
+          usedCells[dead] = true; usedCells[alive] = true;
+          var hasDead = !!decDots[dead], hasAlive = !!decDots[alive];
+          if (hasDead && hasAlive) {
+            problems.push(b.name + " has both of its cells dotted (" + dead + " and " + alive + ") — a real password dots only one.");
+          } else if (hasDead) {
+            state.defeated[b.id] = true;
+            results.push(b.name + ": defeated");
+          } else if (hasAlive) {
+            state.defeated[b.id] = false;
+            results.push(b.name + ": standing");
+          } else {
+            problems.push(b.name + " has no dot — it needs one on " + dead + " (defeated) or " + alive + " (standing).");
+          }
+        });
+        var stray = dots.filter(function (d) { return !usedCells[d]; });
+        if (stray.length) {
+          problems.push("Dot" + (stray.length > 1 ? "s" : "") + " on " + stray.sort(cellSort).join(", ") +
+            " mean" + (stray.length > 1 ? "" : "s") + " nothing at this E-Tank count — the game ignores " +
+            (stray.length > 1 ? "them" : "it") + ", but a generated password never has " + (stray.length > 1 ? "them" : "one") + ".");
+        }
+        if (dots.length !== 9) {
+          problems.push("That's " + dots.length + " dot" + (dots.length === 1 ? "" : "s") + " — a complete password has exactly 9.");
+        }
+        var beatenCount = BOSSES.filter(function (b) { return state.defeated[b.id]; }).length;
+        if (problems.length === 0) {
+          lastDecoded = state;
+          decToGen.disabled = false;
+          html = '<span class="ok">Valid password.</span>' +
+            "<span><strong>" + etanks + "</strong> E-Tank" + (etanks === 1 ? "" : "s") + " · <strong>" + beatenCount + " of 8</strong> Robot Masters defeated" +
+            (beatenCount === 8 ? " — Dr. Wily's fortress is open." : ".") + "</span>" +
+            '<ul class="decode-list"><li>' + results.join("</li><li>") + "</li></ul>";
+        } else {
+          html = '<span><strong>' + etanks + "</strong> E-Tank" + (etanks === 1 ? "" : "s") + " (dot on " + aDots[0] + ").</span>" +
+            problems.map(function (p) { return '<span class="warn">• ' + p + "</span>"; }).join("") +
+            (results.length ? '<ul class="decode-list"><li>' + results.join("</li><li>") + "</li></ul>" : "");
+        }
+        decodeStatus.innerHTML = html;
+      }
+
+      document.getElementById("decClear").addEventListener("click", function () {
+        decDots = {}; renderDecode();
+      });
+      document.getElementById("decLoadGen").addEventListener("click", function () {
+        decDots = {};
+        genDots().forEach(function (d) { decDots[d] = true; });
+        renderDecode();
+      });
+      decToGen.addEventListener("click", function () {
+        if (!lastDecoded) return;
+        gen.etanks = lastDecoded.etanks;
+        BOSSES.forEach(function (b) { gen.defeated[b.id] = !!lastDecoded.defeated[b.id]; });
+        renderGen();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      renderGen();
+      renderDecode();
+    </script>
+  </body>
+</html>
