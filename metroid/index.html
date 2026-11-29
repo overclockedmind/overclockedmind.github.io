@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Metroid Password Tool</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #e9ebf2;
+        --panel: #ffffff;
+        --panel-2: #dde2ee;
+        --ink: #161a26;
+        --ink-soft: #4a5269;
+        --line: #b7bfd4;
+        --accent: #c2530a;
+        --accent-strong: #e86a10;
+        --accent-ink: #ffffff;
+        --screen: #05060a;
+        --screen-line: #3a3f55;
+        --screen-text: #f5f2ea;
+        --good: #0a7a42;
+        --warn: #9a6200;
+        --bad: #c01414;
+        --chip: #eef1f8;
+        --chip-on: #c2530a;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #07080e;
+          --panel: #10121e;
+          --panel-2: #181b2c;
+          --ink: #eef0f8;
+          --ink-soft: #a3a9c4;
+          --line: #2c3049;
+          --accent: #ff8b2d;
+          --accent-strong: #ff8b2d;
+          --accent-ink: #1c0e02;
+          --screen: #000000;
+          --screen-line: #434a6b;
+          --good: #3ecf7f;
+          --warn: #ffb648;
+          --bad: #ff6b6b;
+          --chip: #1a1d31;
+          --chip-on: #b35a12;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
+        line-height: 1.5;
+      }
+      button { font: inherit; cursor: pointer; }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 48px; }
+      h1 {
+        font-family: "Press Start 2P", monospace;
+        font-size: clamp(1.05rem, 4.5vw, 1.7rem);
+        line-height: 1.5;
+        margin: 8px 0 6px;
+        letter-spacing: 0.02em;
+      }
+      h1 .m { color: var(--accent-strong); }
+      .lede { color: var(--ink-soft); max-width: 64ch; margin: 0 0 20px; font-size: 1.02rem; }
+      h2 {
+        font-family: "Press Start 2P", monospace;
+        font-size: 0.82rem;
+        line-height: 1.6;
+        margin: 0 0 14px;
+        text-transform: uppercase;
+      }
+      h3 { font-size: 1rem; margin: 18px 0 8px; }
+      h3:first-child { margin-top: 0; }
+      section.panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 18px;
+        margin-bottom: 18px;
+      }
+      .tool-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+      @media (min-width: 860px) {
+        .tool-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); }
+      }
+      .sub { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 16px; }
+      .sub:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
+      .sub h3 { font-family: "Press Start 2P", monospace; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 10px; }
+
+      /* ---------- Toggles ---------- */
+      .toggle-list { display: flex; flex-direction: column; gap: 8px; }
+      .toggle-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 2px 12px;
+        background: var(--chip);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 10px 8px 14px;
+      }
+      .toggle-name { font-weight: 700; font-size: 1rem; }
+      .toggle-note { color: var(--ink-soft); font-size: 0.85rem; grid-column: 1; }
+      .toggle {
+        grid-row: 1 / span 2;
+        grid-column: 2;
+        min-width: 104px;
+        min-height: 44px;
+        border-radius: 6px;
+        border: 2px solid var(--line);
+        background: var(--panel);
+        color: var(--ink-soft);
+        font-weight: 700;
+        font-size: 0.9rem;
+        padding: 6px 10px;
+      }
+      .toggle[aria-pressed="true"] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+      }
+      .toggle:focus-visible, .chip:focus-visible, .seg-btn:focus-visible,
+      .btn:focus-visible, .preset:focus-visible, .num-btn:focus-visible {
+        outline: 3px solid var(--accent-strong); outline-offset: 2px;
+      }
+
+      /* ---------- Segmented + chips ---------- */
+      .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+      .seg-btn {
+        border-radius: 6px;
+        border: 2px solid var(--line);
+        background: var(--panel);
+        color: var(--ink);
+        font-weight: 600;
+        padding: 8px 12px;
+        min-height: 44px;
+      }
+      .seg-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .chip-group { margin-bottom: 14px; }
+      .chip-group-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+      .chip-group-head h4 { margin: 0; font-size: 0.98rem; }
+      .chip-count { color: var(--ink-soft); font-size: 0.85rem; font-weight: 600; }
+      .chip-area { color: var(--ink-soft); font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin: 8px 0 4px; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .chip {
+        border-radius: 999px;
+        border: 1.5px solid var(--line);
+        background: var(--panel);
+        color: var(--ink-soft);
+        font-size: 0.86rem;
+        font-weight: 600;
+        padding: 6px 12px;
+        min-height: 36px;
+      }
+      .chip[aria-pressed="true"] { background: var(--chip-on); border-color: var(--chip-on); color: #fff; }
+
+      /* ---------- Number rows ---------- */
+      .num-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+      .num-row label { font-weight: 700; min-width: 118px; }
+      .num-row input[type="number"] {
+        width: 92px; padding: 8px 10px; font: inherit; font-weight: 600;
+        border: 1.5px solid var(--line); border-radius: 6px;
+        background: var(--panel); color: var(--ink);
+      }
+      .num-row input[type="range"] { flex: 1 1 140px; min-height: 36px; accent-color: var(--accent); }
+      .num-note { color: var(--ink-soft); font-size: 0.88rem; width: 100%; }
+      .num-btn {
+        border-radius: 6px; border: 1px solid var(--line);
+        background: var(--panel-2); color: var(--ink);
+        font-weight: 600; padding: 8px 14px; min-height: 44px;
+      }
+
+      .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+      .preset, .btn {
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        color: var(--ink);
+        font-weight: 600;
+        padding: 8px 14px;
+        min-height: 44px;
+      }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      .warn-line { color: var(--warn); font-weight: 600; font-size: 0.92rem; margin-top: 10px; display: none; }
+      .warn-line.show { display: block; }
+
+      /* ---------- Password screen ---------- */
+      .screen-box {
+        background: var(--screen);
+        border: 3px solid var(--screen-line);
+        border-radius: 8px;
+        padding: 16px 12px 18px;
+        color: var(--screen-text);
+      }
+      .screen-title {
+        font-family: "Press Start 2P", monospace;
+        font-size: 0.72rem;
+        text-align: center;
+        letter-spacing: 0.14em;
+        margin: 2px 0 14px;
+        color: var(--accent-strong);
+      }
+      .pw-groups {
+        font-family: "Press Start 2P", monospace;
+        font-size: clamp(0.78rem, 4.6vw, 1.15rem);
+        line-height: 2;
+        text-align: center;
+        letter-spacing: 0.08em;
+        word-break: break-all;
+      }
+      .pw-groups .grp { white-space: nowrap; }
+      .pw-meta {
+        display: flex; gap: 8px 20px; flex-wrap: wrap; justify-content: center;
+        margin-top: 12px; color: var(--ink-soft); font-size: 0.9rem;
+      }
+      .pw-meta strong { color: var(--ink); }
+      .pw-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+      .copy-msg { color: var(--good); font-weight: 600; font-size: 0.9rem; min-height: 1.2em; }
+      .status-line { margin-top: 10px; color: var(--ink-soft); font-size: 0.95rem; }
+      .status-line strong { color: var(--ink); }
+
+      /* ---------- Decoder ---------- */
+      .dec-input {
+        width: 100%;
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        font-size: 1.05rem;
+        letter-spacing: 0.06em;
+        padding: 12px;
+        border: 1.5px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        color: var(--ink);
+        min-height: 52px;
+      }
+      .dec-input:focus-visible { outline: 3px solid var(--accent-strong); outline-offset: 2px; }
+      .dec-help { color: var(--ink-soft); font-size: 0.9rem; margin: 8px 0 0; }
+      .famous { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+      .decode-status { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+      .decode-status .ok { color: var(--good); font-weight: 700; }
+      .decode-status .err { color: var(--bad); font-weight: 700; }
+      .decode-status .warn { color: var(--warn); font-weight: 600; }
+      .decode-list { margin: 4px 0 0; padding-left: 20px; color: var(--ink-soft); }
+      .decode-list li { margin: 2px 0; }
+      .decode-list li strong { color: var(--ink); }
+
+      /* ---------- How it works ---------- */
+      .how p { color: var(--ink-soft); max-width: 70ch; }
+      .how code { overflow-wrap: anywhere; }
+      .how p strong { color: var(--ink); }
+      .byte-table-wrap { overflow-x: auto; }
+      table.bytes { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+      table.bytes th, table.bytes td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+      table.bytes th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-soft); }
+      table.bytes td.b { font-family: "Press Start 2P", monospace; font-size: 0.68rem; white-space: nowrap; }
+      footer {
+        border-top: 1px solid var(--line);
+        margin-top: 26px; padding-top: 16px;
+        color: var(--ink-soft); font-size: 0.88rem;
+      }
+      footer a { color: var(--accent-strong); }
+      footer p { margin: 6px 0; max-width: 78ch; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1><span class="m">METROID</span> PASSWORD TOOL</h1>
+      <p class="lede">Build a password for the NES game, or decode one you already have. Set Samus's equipment, bosses, pickups and starting area — the tool packs them into the game's 24-character password, shift byte and checksum included. Or paste a password below and see exactly what state it holds.</p>
+
+      <!-- ============ GENERATOR ============ -->
+      <div class="tool-grid">
+        <section class="panel" aria-labelledby="gen-head">
+          <h2 id="gen-head">1 · Your progress</h2>
+
+          <div class="sub">
+            <h3>Equipment</h3>
+            <div class="toggle-list" id="gearList"></div>
+            <p class="warn-line" id="beamWarn">Ice Beam and Wave Beam are both on. The game never lets Samus carry both — entering this gives a glitched hybrid beam.</p>
+          </div>
+
+          <div class="sub">
+            <h3>Bosses &amp; Tourian</h3>
+            <div class="toggle-list" id="bossList"></div>
+            <div class="num-row">
+              <label id="zebLabel">Zebetites destroyed</label>
+              <div class="seg" role="group" aria-labelledby="zebLabel" id="zebGroup"></div>
+              <span class="num-note">The five glass tubes guarding Mother Brain in Tourian.</span>
+            </div>
+          </div>
+
+          <div class="sub">
+            <h3>Start &amp; Samus</h3>
+            <div class="num-row" style="margin-top:0">
+              <label id="locLabel">Starting area</label>
+              <div class="seg" role="group" aria-labelledby="locLabel" id="locGroup"></div>
+            </div>
+            <div class="toggle-list" id="suitList"></div>
+          </div>
+
+          <div class="sub">
+            <h3>Missiles &amp; clock</h3>
+            <div class="num-row">
+              <label for="missileNum">Missiles</label>
+              <input type="number" id="missileNum" min="0" max="255" step="1" value="0" />
+              <input type="range" id="missileRange" min="0" max="255" step="1" value="0" aria-label="Missiles" />
+            </div>
+            <div class="num-row">
+              <label>Game clock</label>
+              <input type="number" id="clockH" min="0" max="9999" step="1" value="0" aria-label="Clock hours" />
+              <span>h</span>
+              <input type="number" id="clockM" min="0" max="59" step="1" value="0" aria-label="Clock minutes" style="width:72px" />
+              <span>min</span>
+              <span class="num-note" id="clockNote"></span>
+            </div>
+          </div>
+
+          <div class="sub">
+            <h3>Shift byte</h3>
+            <div class="num-row" style="margin-bottom:0">
+              <label for="shiftNum">Shift (0–255)</label>
+              <input type="number" id="shiftNum" min="0" max="255" step="1" value="0" />
+              <button type="button" class="num-btn" id="shiftRandom">Random</button>
+              <span class="num-note">The game picks this at random every time it shows a password, and rotates the data bytes by it. Any value gives a different-looking password for the exact same state — they all decode identically.</span>
+            </div>
+          </div>
+
+          <div class="presets">
+            <button type="button" class="preset" id="presetStart">Fresh start</button>
+            <button type="button" class="preset" id="presetAll">Everything, Tourian</button>
+            <button type="button" class="preset" id="presetJustin">Suitless in Norfair</button>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="pw-head">
+          <h2 id="pw-head">2 · Your password</h2>
+          <div class="screen-box" aria-label="Generated password, as shown on the game's password screen">
+            <p class="screen-title">PASS WORD</p>
+            <div class="pw-groups" id="pwGroups" aria-live="polite"></div>
+          </div>
+          <div class="pw-meta" id="pwMeta"></div>
+          <div class="pw-actions">
+            <button type="button" class="btn primary" id="copyBtn">Copy password</button>
+            <button type="button" class="btn" id="sendToDec">Decode this ↓</button>
+            <span class="copy-msg" id="copyMsg" role="status"></span>
+          </div>
+          <p class="status-line" id="statusLine"></p>
+        </section>
+      </div>
+
+      <!-- ============ PICKUPS ============ -->
+      <section class="panel" aria-labelledby="pick-head">
+        <h2 id="pick-head">3 · Pickups &amp; doors</h2>
+        <p style="margin-top:0;color:var(--ink-soft)">The password remembers every individual pickup and door, not just totals. These are the game's own history bits — a tank marked here is gone from its pedestal when you load the password, whether or not Samus is credited with it elsewhere.</p>
+        <div id="pickGroups"></div>
+      </section>
+
+      <!-- ============ DECODER ============ -->
+      <section class="panel" aria-labelledby="dec-head">
+        <h2 id="dec-head">4 · Decode a password</h2>
+        <label for="decInput" style="font-weight:700">Password</label>
+        <input type="text" class="dec-input" id="decInput" autocomplete="off" autocapitalize="off" spellcheck="false"
+               placeholder="24 characters — e.g. JUSTIN BAILEY ------ ------" />
+        <p class="dec-help">Type or paste all 24 characters; spaces between the four groups of six are ignored. A password that itself contains spaces (the entry screen's blank character) also works if you enter exactly 24 characters including them. Case matters — <strong>a</strong> and <strong>A</strong> are different characters.</p>
+        <div class="famous">
+          <button type="button" class="preset" data-famous="JUSTINBAILEY------------">JUSTIN BAILEY ------ ------</button>
+          <button type="button" class="preset" data-famous="y19pVzYMRGC4WV--000000XT">y19pVz YMRGC4 WV--00 0000XT</button>
+          <button type="button" class="preset" data-famous="NARPASSWORD0000000000000">NARPAS SWORD0 000000 000000</button>
+          <button type="button" class="preset" data-famous="000000000000000000000000">All zeros — fresh start</button>
+        </div>
+        <div class="decode-status" id="decodeStatus" aria-live="polite"></div>
+        <div class="pw-actions">
+          <button type="button" class="btn primary" id="decToGen" disabled>Use this state in the generator</button>
+        </div>
+      </section>
+
+      <!-- ============ HOW IT WORKS ============ -->
+      <section class="panel how" aria-labelledby="how-head">
+        <h2 id="how-head">How the password works</h2>
+        <p>A Metroid password is <strong>24 characters</strong>, each worth <strong>6 bits</strong>, giving 144 bits — <strong>18 bytes</strong>. The alphabet, in order, is <code>0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz?-</code>. The first 16 bytes are the game state. Byte 16 is a <strong>shift byte</strong>: before the password is written out, the 16 state bytes are rotated right as one 128-bit number by that many bits, which is why the same game state produces a different password every time. Byte 17 is a <strong>checksum</strong> — bytes 0 through 16 added together, keeping only the lowest 8 bits. Enter a password and the game rotates the data back, checks the sum, and shows ERROR TRY AGAIN if it doesn't match.</p>
+        <div class="byte-table-wrap">
+          <table class="bytes">
+            <thead><tr><th>Bytes</th><th>What they hold</th></tr></thead>
+            <tbody>
+              <tr><td class="b">0–7</td><td>One bit for each of the 59 pickups, doors and Tourian objects — every missile container, energy tank, opened door, zebetite and Mother Brain.</td></tr>
+              <tr><td class="b">8</td><td>Starting area, plus the bit that starts Samus without her suit.</td></tr>
+              <tr><td class="b">9</td><td>Equipment: bombs, boots, beams, Maru Mari, Varia — one bit each.</td></tr>
+              <tr><td class="b">10</td><td>Missile count, 0–255.</td></tr>
+              <tr><td class="b">11–14</td><td>The game clock, a 32-bit counter that helps decide which ending you get.</td></tr>
+              <tr><td class="b">15</td><td>Kraid and Ridley: defeated bits and statue-raised bits.</td></tr>
+              <tr><td class="b">16</td><td>Shift byte — the rotation count.</td></tr>
+              <tr><td class="b">17</td><td>Checksum — the sum of bytes 0–16, mod 256.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>Two special cases.</strong> The password screen has a 65th character, a blank space, which the game stores as the value 255 rather than a 6-bit value — passwords containing blanks decode by different rules than the other 64 characters, and this tool handles them the way the game does. And one password is compared character-for-character before any decoding happens: <strong>NARPAS SWORD0 00000…</strong> — if the first 16 characters are <code>NARPASSWORD00000</code>, the game switches on a debug mode (all equipment, infinite energy and missiles) no matter what the last 8 characters are. JUSTIN BAILEY is not special-cased at all: it is an ordinary password whose checksum happens to work out, which is why it decodes above like any other.</p>
+        <p><strong>One display quirk:</strong> the game only shows Samus's missile counter on screen if at least one missile-container bit is set — a password can hold a missile count with no containers taken, but the counter stays hidden until she picks one up.</p>
+      </section>
+
+      <footer>
+        <p>Password format from the <em>Metroid Password Format Guide</em> by John David Ratliff — Copyright © 2005, 2012 emuWorks. The guide is licensed under the GNU Free Documentation License, Version 1.2 or any later version published by the Free Software Foundation, with no Invariant Sections, no Front-Cover Texts, and no Back-Cover Texts; this page is released under the same license, as that license requires. Format cross-checked against Andrew Jones's independent write-up at Planet Zebes (AndroidArts) and the nmikstas/metroid-disassembly project, used as references only.</p>
+        <p>Read the original guide at <a href="https://games.technoplaza.net/mpg/password.txt">games.technoplaza.net/mpg/password.txt</a>. Metroid © Nintendo. This is an unofficial fan tool, not affiliated with Nintendo.</p>
+      </footer>
+    </div>
+
+    <script>
+      // Password format implemented from John David Ratliff's "Metroid
+      // Password Format Guide" (emuWorks, GNU FDL 1.2+). Bit numbers below
+      // are the guide's: bit n lives in byte (n >> 3), at position (n & 7),
+      // counting from the least significant bit of each byte.
+      var ALPHA = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz?-";
+
+      var GEAR = [
+        { bit: 76, name: "Maru Mari", note: "Morph ball — roll into a ball to fit through gaps", takenBit: 0 },
+        { bit: 72, name: "Bombs", note: "Lay bombs while in ball form", takenBit: 6 },
+        { bit: 74, name: "Long Beam", note: "Shots travel the full screen instead of fading early", takenBit: null },
+        { bit: 79, name: "Ice Beam", note: "Freezes enemies — they can be stood on", takenBit: null },
+        { bit: 78, name: "Wave Beam", note: "Shots ripple and pass through walls", takenBit: null },
+        { bit: 73, name: "High Jump Boots", note: "Jump much higher", takenBit: 24 },
+        { bit: 75, name: "Screw Attack", note: "Somersault jumps destroy most enemies on contact", takenBit: 26 },
+        { bit: 77, name: "Varia Suit", note: "Halves damage taken; changes Samus's colors", takenBit: 11 }
+      ];
+      var BOSSES = [
+        { key: "kraidDead", name: "Kraid defeated", note: "Boss of Kraid's Lair" },
+        { key: "kraidStatue", name: "Kraid statue raised", note: "On the Tourian bridge" },
+        { key: "ridleyDead", name: "Ridley defeated", note: "Boss of Ridley's Lair" },
+        { key: "ridleyStatue", name: "Ridley statue raised", note: "On the Tourian bridge" },
+        { key: "motherBrain", name: "Mother Brain destroyed", note: "Bit 58 — loading the password restores her and the Tourian doors, but the door to her room stays open" }
+      ];
+      var LOCATIONS = [
+        { id: "brinstar", name: "Brinstar", bits: 0 },
+        { id: "norfair", name: "Norfair", bits: 1 },
+        { id: "kraid", name: "Kraid's Lair", bits: 2 },
+        { id: "ridley", name: "Ridley's Lair", bits: 4 },
+        { id: "tourian", name: "Tourian", bits: 3 }
+      ];
+      // Pickup / door history bits (0-58), grouped for the chip UI.
+      var PICK_GROUPS = [
+        { title: "Item pedestals", note: "Set = the item is gone from where it normally sits. Taking an item above sets its pedestal bit too.",
+          areas: [ { name: "", items: [
+            { bit: 0, label: "Maru Mari" }, { bit: 6, label: "Bombs" }, { bit: 11, label: "Varia" },
+            { bit: 24, label: "High Jump Boots" }, { bit: 26, label: "Screw Attack" } ] } ] },
+        { title: "Energy tanks", note: "Eight in the game. Each one Samus has collected raises her maximum energy.",
+          areas: [
+            { name: "Brinstar", items: [ { bit: 4, label: "Brinstar 1" }, { bit: 9, label: "Brinstar 2" }, { bit: 12, label: "Brinstar 3" } ] },
+            { name: "Norfair", items: [ { bit: 30, label: "Norfair" } ] },
+            { name: "Kraid's Lair", items: [ { bit: 36, label: "Kraid's Lair" }, { bit: 42, label: "Kraid's room" } ] },
+            { name: "Ridley's Lair", items: [ { bit: 45, label: "Ridley's Lair" }, { bit: 48, label: "Behind Ridley" } ] } ] },
+        { title: "Missile containers", note: "Twenty-one in the game, worth 5 missiles of capacity each.",
+          areas: [
+            { name: "Brinstar", items: [ { bit: 1, label: "Brinstar 1" }, { bit: 8, label: "Brinstar 2" } ] },
+            { name: "Norfair", items: [13, 14, 16, 17, 18, 19, 20, 21, 22, 27, 28, 31].map(function (b, i) { return { bit: b, label: "Norfair " + (i + 1) }; }) },
+            { name: "Kraid's Lair", items: [33, 34, 39, 40].map(function (b, i) { return { bit: b, label: "Kraid's Lair " + (i + 1) }; }) },
+            { name: "Ridley's Lair", items: [43, 46, 49].map(function (b, i) { return { bit: b, label: "Ridley's Lair " + (i + 1) }; }) } ] },
+        { title: "Doors opened", note: "Red doors take 5 missiles, yellow doors 10. An opened door stays open.",
+          areas: [ { name: "", items: [
+            { bit: 2, label: "Long Beam" }, { bit: 3, label: "Tourian bridge" }, { bit: 5, label: "Bombs" },
+            { bit: 7, label: "Ice Beam · Brinstar" }, { bit: 10, label: "Varia" }, { bit: 15, label: "Ice Beam · Norfair" },
+            { bit: 23, label: "High Jump Boots" }, { bit: 25, label: "Screw Attack" }, { bit: 29, label: "Wave Beam" },
+            { bit: 32, label: "Kraid's Lair 1" }, { bit: 35, label: "Kraid's Lair 2" }, { bit: 37, label: "Kraid's Lair 3" },
+            { bit: 38, label: "Kraid's Lair 4" }, { bit: 41, label: "Kraid's room" }, { bit: 44, label: "Ridley's Lair" },
+            { bit: 47, label: "Ridley's room · yellow" }, { bit: 50, label: "Tourian · yellow" },
+            { bit: 51, label: "Tourian 1" }, { bit: 52, label: "Tourian 2" } ] } ] }
+      ];
+      var TANK_BITS = [4, 9, 12, 30, 36, 42, 45, 48];
+      var CONTAINER_BITS = [1, 8, 13, 14, 16, 17, 18, 19, 20, 21, 22, 27, 28, 31, 33, 34, 39, 40, 43, 46, 49];
+
+      /* ---------------- State ---------------- */
+      var gen = {
+        items: {},            // bit (0-57, zebetites/MB handled separately below) -> bool
+        zebetites: 0,         // bits 53-57
+        motherBrain: false,   // bit 58
+        gear: {},             // bit (72-79) -> bool
+        bosses: { kraidDead: false, kraidStatue: false, ridleyDead: false, ridleyStatue: false },
+        loc: "brinstar",
+        suitless: false,
+        missiles: 0,
+        ageTicks: 0,
+        shift: 0
+      };
+      GEAR.forEach(function (g) { gen.gear[g.bit] = false; });
+
+      function buildDataBytes() {
+        var d = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+        Object.keys(gen.items).forEach(function (k) {
+          if (gen.items[k]) { var b = +k; d[b >> 3] |= (1 << (b & 7)); }
+        });
+        for (var z2 = 0; z2 < gen.zebetites; z2++) { var zb = 53 + z2; d[zb >> 3] |= (1 << (zb & 7)); }
+        if (gen.motherBrain) d[7] |= (1 << 2); // bit 58
+        var loc = LOCATIONS.filter(function (l) { return l.id === gen.loc; })[0];
+        d[8] = loc.bits | (gen.suitless ? 0x80 : 0);
+        GEAR.forEach(function (g) { if (gen.gear[g.bit]) d[9] |= (1 << (g.bit & 7)); });
+        d[10] = gen.missiles & 0xFF;
+        d[11] = gen.ageTicks & 0xFF;
+        d[12] = (gen.ageTicks >>> 8) & 0xFF;
+        d[13] = (gen.ageTicks >>> 16) & 0xFF;
+        d[14] = (gen.ageTicks >>> 24) & 0xFF;
+        if (gen.bosses.ridleyDead) d[15] |= 0x10;
+        if (gen.bosses.ridleyStatue) d[15] |= 0x20;
+        if (gen.bosses.kraidDead) d[15] |= 0x40;
+        if (gen.bosses.kraidStatue) d[15] |= 0x80;
+        return d;
+      }
+
+      var MASK128 = (1n << 128n) - 1n;
+      function bytesToBig(d) {
+        var v = 0n;
+        for (var i = 0; i < 16; i++) v = (v << 8n) | BigInt(d[i]);
+        return v;
+      }
+      function bigToBytes(v) {
+        var out = [];
+        for (var i = 15; i >= 0; i--) { out[i] = Number(v & 0xFFn); v >>= 8n; }
+        return out;
+      }
+      function rotR(v, s) {
+        s = ((s % 128) + 128) % 128;
+        if (!s) return v;
+        return ((v >> BigInt(s)) | ((v << BigInt(128 - s)) & MASK128)) & MASK128;
+      }
+      function rotL(v, s) {
+        s = ((s % 128) + 128) % 128;
+        if (!s) return v;
+        return (((v << BigInt(s)) & MASK128) | (v >> BigInt(128 - s))) & MASK128;
+      }
+      function bytesToPassword(bs) {
+        var out = "";
+        for (var i = 0; i < 18; i += 3) {
+          var b0 = bs[i], b1 = bs[i + 1], b2 = bs[i + 2];
+          out += ALPHA[b0 >> 2] + ALPHA[((b0 & 3) << 4) | (b1 >> 4)] +
+                 ALPHA[((b1 & 15) << 2) | (b2 >> 6)] + ALPHA[b2 & 63];
+        }
+        return out;
+      }
+      function encodePassword() {
+        var data = buildDataBytes();
+        var rotated = bigToBytes(rotR(bytesToBig(data), gen.shift));
+        var checksum = 0;
+        for (var i = 0; i < 16; i++) checksum += data[i];
+        checksum = (checksum + gen.shift) & 0xFF;
+        return { password: bytesToPassword(rotated.concat([gen.shift & 0xFF, checksum])),
+                 checksum: checksum, data: data };
+      }
+
+      /* ---------------- Generator controls ---------------- */
+      function makeToggle(name, note, initial, onChange) {
+        var row = document.createElement("div");
+        row.className = "toggle-row";
+        row.innerHTML = '<span class="toggle-name">' + name + '</span><span class="toggle-note">' + note + "</span>";
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "toggle";
+        btn.setAttribute("aria-pressed", initial ? "true" : "false");
+        btn.textContent = initial ? "On" : "Off";
+        btn.addEventListener("click", function () {
+          var now = btn.getAttribute("aria-pressed") !== "true";
+          btn.setAttribute("aria-pressed", now ? "true" : "false");
+          btn.textContent = now ? "On" : "Off";
+          onChange(now);
+          renderGen();
+        });
+        row.appendChild(btn);
+        row._btn = btn;
+        return row;
+      }
+      function setToggle(row, val, labelOn, labelOff) {
+        row._btn.setAttribute("aria-pressed", val ? "true" : "false");
+        row._btn.textContent = val ? (labelOn || "On") : (labelOff || "Off");
+      }
+
+      var gearRows = {};
+      var gearList = document.getElementById("gearList");
+      GEAR.forEach(function (g) {
+        var row = makeToggle(g.name, g.note, false, function (now) {
+          gen.gear[g.bit] = now;
+          if (now && g.takenBit !== null) gen.items[g.takenBit] = true;
+        });
+        gearRows[g.bit] = row;
+        gearList.appendChild(row);
+      });
+
+      var bossRows = {};
+      var bossList = document.getElementById("bossList");
+      BOSSES.forEach(function (b) {
+        var row = makeToggle(b.name, b.note, false, function (now) {
+          if (b.key === "motherBrain") gen.motherBrain = now; else gen.bosses[b.key] = now;
+        });
+        bossRows[b.key] = row;
+        bossList.appendChild(row);
+      });
+
+      var zebGroup = document.getElementById("zebGroup");
+      for (var zn = 0; zn <= 5; zn++) {
+        (function (n) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "seg-btn";
+          b.id = "zeb-" + n;
+          b.textContent = n;
+          b.setAttribute("aria-pressed", n === 0 ? "true" : "false");
+          b.setAttribute("aria-label", n + (n === 1 ? " zebetite" : " zebetites") + " destroyed");
+          b.addEventListener("click", function () { gen.zebetites = n; renderGen(); });
+          zebGroup.appendChild(b);
+        })(zn);
+      }
+
+      var locGroup = document.getElementById("locGroup");
+      LOCATIONS.forEach(function (l) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "seg-btn";
+        b.id = "loc-" + l.id;
+        b.textContent = l.name;
+        b.setAttribute("aria-pressed", l.id === "brinstar" ? "true" : "false");
+        b.addEventListener("click", function () { gen.loc = l.id; renderGen(); });
+        locGroup.appendChild(b);
+      });
+
+      var suitRow = makeToggle("Suitless Samus", "Start without the Power Suit (the JUSTIN BAILEY look)", false, function (now) {
+        gen.suitless = now;
+      });
+      document.getElementById("suitList").appendChild(suitRow);
+
+      /* Pickups */
+      var chipEls = {}; // bit -> button
+      var pickGroups = document.getElementById("pickGroups");
+      PICK_GROUPS.forEach(function (grp) {
+        var wrap = document.createElement("div");
+        wrap.className = "chip-group";
+        var head = document.createElement("div");
+        head.className = "chip-group-head";
+        head.innerHTML = "<h4>" + grp.title + '</h4><span class="chip-count" data-count="' + grp.title + '"></span>';
+        wrap.appendChild(head);
+        if (grp.note) {
+          var note = document.createElement("p");
+          note.style.cssText = "margin:0 0 6px;color:var(--ink-soft);font-size:0.9rem";
+          note.textContent = grp.note;
+          wrap.appendChild(note);
+        }
+        grp.areas.forEach(function (area) {
+          if (area.name) {
+            var ah = document.createElement("p");
+            ah.className = "chip-area";
+            ah.textContent = area.name;
+            wrap.appendChild(ah);
+          }
+          var chips = document.createElement("div");
+          chips.className = "chips";
+          area.items.forEach(function (it) {
+            var c = document.createElement("button");
+            c.type = "button";
+            c.className = "chip";
+            c.textContent = it.label;
+            c.setAttribute("aria-pressed", "false");
+            c.setAttribute("aria-label", grp.title + ": " + it.label);
+            c.addEventListener("click", function () {
+              gen.items[it.bit] = !gen.items[it.bit];
+              renderGen();
+            });
+            chipEls[it.bit] = c;
+            chips.appendChild(c);
+          });
+          wrap.appendChild(chips);
+        });
+        pickGroups.appendChild(wrap);
+      });
+      function groupBits(grp) {
+        var bits = [];
+        grp.areas.forEach(function (a) { a.items.forEach(function (i) { bits.push(i.bit); }); });
+        return bits;
+      }
+
+      /* Missiles / clock / shift inputs */
+      var missileNum = document.getElementById("missileNum");
+      var missileRange = document.getElementById("missileRange");
+      function clampInt(v, lo, hi) { v = parseInt(v, 10); if (isNaN(v)) v = lo; return Math.max(lo, Math.min(hi, v)); }
+      missileNum.addEventListener("input", function () { gen.missiles = clampInt(missileNum.value, 0, 255); renderGen(false); });
+      missileNum.addEventListener("change", function () { renderGen(); });
+      missileRange.addEventListener("input", function () { gen.missiles = clampInt(missileRange.value, 0, 255); renderGen(false); });
+      missileRange.addEventListener("change", function () { renderGen(); });
+
+      var clockH = document.getElementById("clockH");
+      var clockM = document.getElementById("clockM");
+      var clockNote = document.getElementById("clockNote");
+      function clockFromInputs() {
+        var secs = clampInt(clockH.value, 0, 9999) * 3600 + clampInt(clockM.value, 0, 59) * 60;
+        gen.ageTicks = Math.round(secs * 60 / 256) >>> 0;
+      }
+      clockH.addEventListener("input", function () { clockFromInputs(); renderGen(false); });
+      clockM.addEventListener("input", function () { clockFromInputs(); renderGen(false); });
+      clockH.addEventListener("change", function () { renderGen(); });
+      clockM.addEventListener("change", function () { renderGen(); });
+
+      var shiftNum = document.getElementById("shiftNum");
+      shiftNum.addEventListener("input", function () { gen.shift = clampInt(shiftNum.value, 0, 255); renderGen(false); });
+      shiftNum.addEventListener("change", function () { renderGen(); });
+      document.getElementById("shiftRandom").addEventListener("click", function () {
+        gen.shift = Math.floor(Math.random() * 256);
+        renderGen();
+      });
+
+      function fmtTicks(ticks) {
+        var secs = Math.round(ticks * 256 / 60);
+        var h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
+        return h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+      }
+
+      /* ---------------- Render generator ---------------- */
+      var pwGroups = document.getElementById("pwGroups");
+      var pwMeta = document.getElementById("pwMeta");
+      var statusLine = document.getElementById("statusLine");
+      var copyMsg = document.getElementById("copyMsg");
+      var beamWarn = document.getElementById("beamWarn");
+      var currentPassword = "";
+
+      function renderGen(syncInputs) {
+        GEAR.forEach(function (g) { setToggle(gearRows[g.bit], !!gen.gear[g.bit], "Held", "Not held"); });
+        BOSSES.forEach(function (b) {
+          setToggle(bossRows[b.key], b.key === "motherBrain" ? gen.motherBrain : !!gen.bosses[b.key], "Yes", "No");
+        });
+        setToggle(suitRow, gen.suitless, "Suitless", "Suited");
+        for (var n = 0; n <= 5; n++) document.getElementById("zeb-" + n).setAttribute("aria-pressed", n === gen.zebetites ? "true" : "false");
+        LOCATIONS.forEach(function (l) { document.getElementById("loc-" + l.id).setAttribute("aria-pressed", l.id === gen.loc ? "true" : "false"); });
+        Object.keys(chipEls).forEach(function (k) { chipEls[k].setAttribute("aria-pressed", gen.items[k] ? "true" : "false"); });
+        PICK_GROUPS.forEach(function (grp) {
+          var bits = groupBits(grp);
+          var on = bits.filter(function (b) { return gen.items[b]; }).length;
+          document.querySelector('[data-count="' + grp.title + '"]').textContent = on + " of " + bits.length + " set";
+        });
+        beamWarn.classList.toggle("show", !!(gen.gear[79] && gen.gear[78]));
+
+        if (syncInputs !== false) {
+          missileNum.value = gen.missiles;
+          missileRange.value = gen.missiles;
+          shiftNum.value = gen.shift;
+          var secs = Math.round(gen.ageTicks * 256 / 60);
+          clockH.value = Math.floor(secs / 3600);
+          clockM.value = Math.floor((secs % 3600) / 60);
+        }
+        clockNote.textContent = "= " + gen.ageTicks.toLocaleString("en-US") + " game ticks (1 tick ≈ 4.27 s on NTSC). The clock helps decide the ending.";
+
+        var enc = encodePassword();
+        currentPassword = enc.password;
+        var groups = [];
+        for (var i = 0; i < 24; i += 6) groups.push('<span class="grp">' + enc.password.slice(i, i + 6) + "</span>");
+        pwGroups.innerHTML = groups.join(" ");
+        pwMeta.innerHTML = "<span>Shift byte <strong>" + gen.shift + "</strong></span>" +
+          "<span>Checksum <strong>" + enc.checksum + "</strong></span>" +
+          "<span>Missiles <strong>" + gen.missiles + "</strong></span>" +
+          "<span>Clock <strong>" + fmtTicks(gen.ageTicks) + "</strong></span>";
+
+        var gearCount = GEAR.filter(function (g) { return gen.gear[g.bit]; }).length;
+        var tanks = TANK_BITS.filter(function (b) { return gen.items[b]; }).length;
+        var conts = CONTAINER_BITS.filter(function (b) { return gen.items[b]; }).length;
+        var locName = LOCATIONS.filter(function (l) { return l.id === gen.loc; })[0].name;
+        statusLine.innerHTML = "Starts in <strong>" + locName + "</strong>" + (gen.suitless ? ", <strong>suitless</strong>" : "") +
+          " · <strong>" + gearCount + " of 8</strong> equipment · <strong>" + tanks + "</strong> energy tank" + (tanks === 1 ? "" : "s") +
+          " · <strong>" + conts + "</strong> missile container" + (conts === 1 ? "" : "s") + " taken.";
+      }
+
+      document.getElementById("copyBtn").addEventListener("click", function () {
+        var text = currentPassword.replace(/(.{6})/g, "$1 ").trim();
+        function done() { copyMsg.textContent = "Copied: " + text; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+        } else { fallback(); }
+        function fallback() {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); done(); }
+          catch (e) { copyMsg.textContent = "Copy this: " + text; }
+          document.body.removeChild(ta);
+        }
+      });
+      document.getElementById("sendToDec").addEventListener("click", function () {
+        decInput.value = currentPassword.replace(/(.{6})/g, "$1 ").trim();
+        renderDecode();
+        decInput.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+
+      function resetGen() {
+        gen.items = {}; gen.zebetites = 0; gen.motherBrain = false;
+        GEAR.forEach(function (g) { gen.gear[g.bit] = false; });
+        gen.bosses = { kraidDead: false, kraidStatue: false, ridleyDead: false, ridleyStatue: false };
+        gen.loc = "brinstar"; gen.suitless = false;
+        gen.missiles = 0; gen.ageTicks = 0; gen.shift = 0;
+      }
+      document.getElementById("presetStart").addEventListener("click", function () { resetGen(); renderGen(); });
+      document.getElementById("presetAll").addEventListener("click", function () {
+        resetGen();
+        GEAR.forEach(function (g) { gen.gear[g.bit] = true; if (g.takenBit !== null) gen.items[g.takenBit] = true; });
+        gen.gear[79] = false; // Ice Beam off — the game can't hold both beams
+        PICK_GROUPS.forEach(function (grp) { groupBits(grp).forEach(function (b) { gen.items[b] = true; }); });
+        gen.zebetites = 5; gen.motherBrain = false;
+        gen.bosses = { kraidDead: true, kraidStatue: true, ridleyDead: true, ridleyStatue: true };
+        gen.loc = "tourian"; gen.missiles = 255; gen.shift = 0;
+        renderGen();
+      });
+      document.getElementById("presetJustin").addEventListener("click", function () {
+        resetGen();
+        GEAR.forEach(function (g) { gen.gear[g.bit] = true; if (g.takenBit !== null) gen.items[g.takenBit] = true; });
+        gen.gear[79] = false; // no Ice Beam, as in JUSTIN BAILEY
+        gen.bosses = { kraidDead: true, kraidStatue: true, ridleyDead: true, ridleyStatue: true };
+        gen.loc = "norfair"; gen.suitless = true; gen.missiles = 255;
+        renderGen();
+      });
+
+      /* ---------------- Decoder ---------------- */
+      var decInput = document.getElementById("decInput");
+      var decodeStatus = document.getElementById("decodeStatus");
+      var decToGen = document.getElementById("decToGen");
+      var lastDecoded = null;
+
+      // Convert 24 entered characters to 18 bytes the way the game does:
+      // characters are 8-bit values (space = 255), packed four-to-three.
+      function charsToBytes(chars) {
+        var vals = chars.map(function (c) { return c === " " ? 255 : ALPHA.indexOf(c); });
+        var out = [];
+        for (var i = 0; i < 24; i += 4) {
+          var c0 = vals[i], c1 = vals[i + 1], c2 = vals[i + 2], c3 = vals[i + 3];
+          out.push(((c0 << 2) | (c1 >> 4)) & 0xFF);
+          out.push(((c1 << 4) | (c2 >> 2)) & 0xFF);
+          out.push(((c2 << 6) | c3) & 0xFF);
+        }
+        return out;
+      }
+
+      function parseInput(raw) {
+        var cleaned = raw.replace(/[\t\r\n]/g, " ");
+        var stripped = cleaned.replace(/ /g, "");
+        if (stripped.length === 24) return { chars: stripped.split(""), spaced: false };
+        if (cleaned.length === 24) return { chars: cleaned.split(""), spaced: true };
+        return { chars: null, len: stripped.length, rawLen: cleaned.length };
+      }
+
+      function describeState(d) {
+        var items = [];
+        function has(bit) { return (d[bit >> 3] >> (bit & 7)) & 1; }
+        var gearNames = GEAR.filter(function (g) { return has(g.bit); }).map(function (g) { return g.name; });
+        var locBits = d[8] & 0x07;
+        var locName = null;
+        LOCATIONS.forEach(function (l) { if (l.bits === locBits) locName = l.name; });
+        var zeb = 0;
+        for (var z = 53; z <= 57; z++) if (has(z)) zeb++;
+        var age = (d[11] | (d[12] << 8) | (d[13] << 16) | (d[14] << 24)) >>> 0;
+        var unknown = 0;
+        [59, 60, 61, 62, 63, 68, 69, 70, 120, 121, 122, 123].forEach(function (b) { if (has(b)) unknown++; });
+        return {
+          bytes: d, has: has, gearNames: gearNames,
+          locName: locName, locBits: locBits, resetBit: !!(d[8] & 0x08),
+          suitless: !!(d[8] & 0x80),
+          missiles: d[10], age: age, zeb: zeb,
+          motherBrain: !!has(58),
+          kraidDead: !!has(126), kraidStatue: !!has(127),
+          ridleyDead: !!has(124), ridleyStatue: !!has(125),
+          tanks: TANK_BITS.filter(function (b) { return has(b); }).length,
+          conts: CONTAINER_BITS.filter(function (b) { return has(b); }).length,
+          unknown: unknown
+        };
+      }
+
+      function renderDecode() {
+        lastDecoded = null;
+        decToGen.disabled = true;
+        var raw = decInput.value;
+        if (!raw.trim()) {
+          decodeStatus.innerHTML = "<span>Paste a password above, or try one of the famous ones.</span>";
+          return;
+        }
+        var parsed = parseInput(raw);
+        if (!parsed.chars) {
+          decodeStatus.innerHTML = '<span class="err">That\'s not 24 characters.</span><span>Counting letters only, you have ' +
+            parsed.len + ". A Metroid password is exactly 24 characters (or exactly 24 including its own spaces).</span>";
+          return;
+        }
+        var chars = parsed.chars;
+        var joined = chars.join("");
+        if (joined.slice(0, 16) === "NARPASSWORD00000") {
+          decodeStatus.innerHTML = '<span class="ok">This is the debug password.</span>' +
+            "<span>The game checks for <strong>NARPASSWORD00000</strong> before decoding anything, so the last 8 characters don't matter. It switches on a built-in debug mode: all equipment, and energy and missiles that refill every frame.</span>";
+          return;
+        }
+        var bad = chars.filter(function (c) { return c !== " " && ALPHA.indexOf(c) < 0; });
+        if (bad.length) {
+          decodeStatus.innerHTML = '<span class="err">Invalid character' + (bad.length > 1 ? "s" : "") + ": " +
+            bad.map(function (c) { return "“" + c + "”"; }).join(", ") + '.</span><span>The Metroid alphabet is 0-9, A-Z, a-z, ? and -.</span>';
+          return;
+        }
+        var bytes = charsToBytes(chars);
+        var shift = bytes[16], storedChecksum = bytes[17];
+        var data = bigToBytes(rotL(bytesToBig(bytes.slice(0, 16)), shift));
+        var calc = 0;
+        for (var i = 0; i < 16; i++) calc += data[i];
+        calc = (calc + shift) & 0xFF;
+        var ok = calc === storedChecksum;
+        var st = describeState(data);
+        lastDecoded = { state: st, shift: shift };
+        decToGen.disabled = false;
+
+        var rows = [];
+        rows.push("<strong>Start:</strong> " + (st.locName ? st.locName : "invalid combination (bits " + st.locBits + ") — the game resets") + (st.suitless ? " · suitless Samus" : " · in suit"));
+        rows.push("<strong>Equipment:</strong> " + (st.gearNames.length ? st.gearNames.join(", ") : "none"));
+        rows.push("<strong>Missiles:</strong> " + st.missiles + " · <strong>Energy tanks taken:</strong> " + st.tanks + " of 8 · <strong>Missile containers taken:</strong> " + st.conts + " of 21");
+        var bossBits = [];
+        if (st.kraidDead) bossBits.push("Kraid defeated"); if (st.kraidStatue) bossBits.push("Kraid statue raised");
+        if (st.ridleyDead) bossBits.push("Ridley defeated"); if (st.ridleyStatue) bossBits.push("Ridley statue raised");
+        rows.push("<strong>Bosses:</strong> " + (bossBits.length ? bossBits.join(" · ") : "none") +
+          " · <strong>Zebetites:</strong> " + st.zeb + " of 5" + (st.motherBrain ? " · <strong>Mother Brain destroyed</strong>" : ""));
+        rows.push("<strong>Game clock:</strong> " + st.age.toLocaleString("en-US") + " ticks (≈ " + fmtTicks(st.age) + " of play)" +
+          " · <strong>Shift byte:</strong> " + shift + " · <strong>Checksum:</strong> " + storedChecksum);
+        var html = ok
+          ? '<span class="ok">Valid password — the checksum matches, so the game would accept it.</span>'
+          : '<span class="err">Checksum mismatch — the game would say ERROR TRY AGAIN.</span><span>Expected checksum ' + calc + ", but the password stores " + storedChecksum + ". The state below is what the bits say anyway; loading it into the generator and copying the result out fixes the checksum.</span>";
+        html += '<ul class="decode-list"><li>' + rows.join("</li><li>") + "</li></ul>";
+        if (st.resetBit) html += '<span class="warn">The reset bit (bit 67) is set — with it on, the start location is invalid and the game resets.</span>';
+        if (st.unknown) html += '<span class="warn">' + st.unknown + " of the format's undocumented bits are set. The game stores them but nothing is known to read them; they aren't carried into the generator.</span>";
+        if (parsed.spaced) html += "<span>Read as exactly 24 characters including spaces — the blank character is a real password character with its own value.</span>";
+        decodeStatus.innerHTML = html;
+      }
+      decInput.addEventListener("input", renderDecode);
+      var famousBtns = document.querySelectorAll("[data-famous]");
+      for (var f = 0; f < famousBtns.length; f++) {
+        famousBtns[f].addEventListener("click", function () {
+          decInput.value = this.getAttribute("data-famous").replace(/(.{6})/g, "$1 ").trim();
+          renderDecode();
+        });
+      }
+      decToGen.addEventListener("click", function () {
+        if (!lastDecoded) return;
+        var st = lastDecoded.state;
+        resetGen();
+        for (var b = 0; b <= 52; b++) if (st.has(b)) gen.items[b] = true;
+        gen.zebetites = st.zeb;
+        gen.motherBrain = st.motherBrain;
+        GEAR.forEach(function (g) { gen.gear[g.bit] = !!st.has(g.bit); });
+        gen.bosses = { kraidDead: st.kraidDead, kraidStatue: st.kraidStatue, ridleyDead: st.ridleyDead, ridleyStatue: st.ridleyStatue };
+        if (st.locName) gen.loc = LOCATIONS.filter(function (l) { return l.name === st.locName; })[0].id;
+        gen.suitless = st.suitless;
+        gen.missiles = st.missiles;
+        gen.ageTicks = st.age;
+        gen.shift = lastDecoded.shift;
+        renderGen();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      renderGen();
+      renderDecode();
+    </script>
+  </body>
+</html>
